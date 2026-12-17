@@ -1,0 +1,62 @@
+[build-system]
+requires = ["setuptools>=77.0.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "simple-chatbot"
+version = "0.2.0"
+description = "Lightweight local streaming AI chatbot built with Microsoft Phi-2, Gradio, and custom rolling-window memory."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+authors = [
+    { name = "arman1o1" },
+]
+keywords = ["chatbot", "phi-2", "gradio", "transformers", "streaming", "local-llm"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = []
+
+[project.optional-dependencies]
+app = [
+    "accelerate>=1.0.0",
+    "gradio>=5.0.0",
+    "torch>=2.3.0",
+    "transformers>=4.46.0",
+]
+dev = [
+    "pytest>=8.0.0",
+    "ruff>=0.8.0",
+]
+
+[project.scripts]
+simple-chatbot = "simple_chatbot.ui:main"
+
+[project.urls]
+Homepage = "https://github.com/arman1o1/simple-chatbot"
+Repository = "https://github.com/arman1o1/simple-chatbot"
+Issues = "https://github.com/arman1o1/simple-chatbot/issues"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+target-version = "py310"
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+ignore = ["E501"]
