@@ -1,179 +1,68 @@
-# 🤖 Simple AI Chatbot using Phi-2
+# Simple AI Chatbot using Phi-2
 
-![Python](https://img.shields.io/badge/Python-3.8%2B-blue?style=for-the-badge&logo=python&logoColor=white)
-![Hugging Face](https://img.shields.io/badge/Hugging%20Face-Transformers-yellow?style=for-the-badge&logo=huggingface&logoColor=black)
-![Gradio](https://img.shields.io/badge/Gradio-UI-orange?style=for-the-badge&logo=gradio&logoColor=white)
-![Phi-2](https://img.shields.io/badge/LLM-Phi--2-purple?style=for-the-badge)
+[![CI](https://github.com/arman1o1/simple-chatbot/actions/workflows/ci.yml/badge.svg)](https://github.com/arman1o1/simple-chatbot/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](pyproject.toml)
 
-A **lightweight, fully local AI chatbot** built with **Microsoft Phi-2** and **Gradio**, featuring **streaming responses** and a **minimal custom memory implementation** — no LangChain, no external APIs, no databases.
-
-Designed to be **stable, hackable, and easy to understand**.
-
----
-
-## 🖼️ App Demo Screenshot
+A lightweight, fully local AI chatbot built with **Microsoft Phi-2** and **Gradio**, featuring token-by-token streaming, per-session rolling-window conversation memory (no LangChain, no external APIs, no databases), and a zero-dependency testable core.
 
 ![App Demo Interface](demo.png)
 
----
+## Project Structure
 
-## ✨ Features
-
-* **Local LLM Inference:** Runs entirely on your machine (CPU or GPU).
-* **Streaming Responses:** Token-by-token generation for a smooth chat experience.
-* **Custom Memory (No LangChain):** Simple, trace-free conversation memory.
-* **System Prompt Control:** Dynamically steer behavior from the UI.
-* **GPU Acceleration:** Automatically uses CUDA when available.
-* **Offline-Friendly:** No API keys, no network calls after model download.
-
----
-
-## 🧠 Architecture Overview
-
+```text
+simple-chatbot/
+├── .github/workflows/ci.yml     # Ruff lint/format + pytest matrix (Python 3.10-3.12)
+├── app.py                       # Thin launcher entrypoint (`python app.py`)
+├── demo.png                     # Gradio UI screenshot
+├── explanation.md               # Architecture walkthrough notes
+├── src/simple_chatbot/
+│   ├── __init__.py              # Public package exports
+│   ├── memory.py                # Per-session k-turn rolling conversation buffer
+│   ├── prompting.py             # Phi-2 prompt builder & stop-marker response cleanup
+│   ├── engine.py                # Lazy-loaded Transformers streaming inference engine
+│   └── ui.py                    # Gradio Blocks interface & CLI entrypoint
+├── tests/                       # CPU-only unit & CLI tests (no model download required)
+├── LICENSE                      # MIT License
+└── pyproject.toml               # Package metadata, optional extras & CLI scripts
 ```
 
-User Input
-↓
-Prompt Builder
-
-* System Prompt
-* Conversation History (k-turn memory)
-  ↓
-  Phi-2 (Causal LM)
-  ↓
-  TextIteratorStreamer
-  ↓
-  Gradio Chat UI (Streaming)
-  ↓
-  Memory Update
-
-````
-
-This is a **classic causal-LM chat loop**, intentionally kept simple and transparent.
-
----
-
-## 🛠️ Tech Stack
-
-* **UI:** Gradio
-* **LLM:** [`microsoft/phi-2`](https://huggingface.co/microsoft/phi-2)
-* **Framework:** Hugging Face Transformers
-* **Backend:** PyTorch
-* **Streaming:** `TextIteratorStreamer`
-* **Memory:** Custom in-memory Python class
-
----
-
-## 📦 Installation
-
-### 1. Clone the Repository
-```bash
-git clone https://github.com/arman1o1/simple-chatbot.git
-cd simple-chatbot
-````
-
-### 2. Install Dependencies
-
-Use a virtual environment if possible.
+## Installation
 
 ```bash
-pip install -r requirements.txt
+# Core package + dev/test tools (CPU-only, no PyTorch download)
+pip install -e ".[dev]"
+
+# Full Gradio + Phi-2 local inference stack
+pip install -e ".[app]"
 ```
 
-**Minimum requirements:**
+## Usage
 
-* Python 3.8+
-* PyTorch
-* transformers
-* gradio
-
----
-
-## ▶️ Usage
-
-Run the app locally:
+Run the Gradio chatbot locally (either via the CLI entrypoint or `app.py`):
 
 ```bash
+simple-chatbot
+# or
 python app.py
 ```
 
-On first run, **Phi-2 will download automatically**.
+Override the model, memory window, server binding, or public sharing via CLI flags:
 
-Once ready, Gradio will show:
-
-```text
-Running on local URL: http://127.0.0.1:7860
+```bash
+simple-chatbot --model-id microsoft/phi-2 --memory-turns 10 --host 127.0.0.1 --port 7860 --share
 ```
 
-Open the link in your browser to start chatting.
+On first run, `microsoft/phi-2` downloads automatically from Hugging Face and Gradio prints the local URL (default `http://127.0.0.1:7860`).
 
----
+## Development & Testing
 
-## ⚙️ Key Design Choices
-
-### 🔹 Custom Memory (Why Not LangChain?)
-
-Instead of LangChain memory abstractions, this app uses a **simple rolling buffer**:
-
-* Stores last `k` user/assistant turns
-* Deterministic behavior
-* Zero hidden state
-* Easy to debug and extend
-
-Perfect for:
-
-* Experiments
-* Research prototypes
-* Local assistants
-
----
-
-### 🔹 Prompt Format
-
-```text
-Instruct: <system prompt>
-User: ...
-Assistant: ...
-User: ...
-Assistant:
+```bash
+ruff check src tests app.py
+ruff format --check src tests app.py
+pytest -v
 ```
 
-This aligns well with Phi-2’s instruction-tuned behavior.
+## License
 
----
-
-### 🔹 Streaming Generation
-
-* Uses a background thread + `TextIteratorStreamer`
-* UI updates token-by-token
-* Early stopping on prompt leakage (`User:`, `Instruct:`)
-
----
-
-## 🧪 Limitations
-
-* **Context Window:** Limited by Phi-2’s max context
-* **Safety:** No moderation layer
-* **Scale:** Single-user, local-only
-
----
-
-## 🧩 Extension Ideas
-
-* Add conversation summarization
-* Plug in a vector store for RAG
-* Swap Phi-2 with Mistral / Gemma
-* Persist memory to disk
-* Add role-based system prompts
-
----
-
-## 📄 License
-
-This repository is licensed under the **MIT License**.
-
-Model license:
-
-* [`microsoft/phi-2`](https://huggingface.co/microsoft/phi-2) – MIT License
-
----
+MIT License. See [LICENSE](LICENSE) for details. Model weights for [`microsoft/phi-2`](https://huggingface.co/microsoft/phi-2) are also released under the MIT License.
